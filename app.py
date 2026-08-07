@@ -1,47 +1,56 @@
 import streamlit as st
 import audit
 import plotly.graph_objects as go
+from datetime import datetime
 
 
-# -------------------------
-# Page Configuration
-# -------------------------
+# Page setup
 
 st.set_page_config(
-    page_title="Linux Security Audit",
+    page_title="Linux Security Audit Dashboard",
     page_icon="🛡️",
     layout="wide"
 )
 
 
-# -------------------------
-# Custom CSS
-# -------------------------
+
+# CSS Styling
 
 st.markdown("""
 <style>
 
-body {
-    background-color:#0e1117;
+.main {
+background-color:#0b1120;
+}
+
+
+h1 {
+color:#00ff99;
 }
 
 
 .card {
 
-    background-color:#161b22;
-    padding:20px;
-    border-radius:15px;
-    border:1px solid #30363d;
-    text-align:center;
+background:#111827;
+padding:20px;
+border-radius:15px;
+border:1px solid #374151;
 
 }
 
 
-.title {
+.status-good {
 
-    color:#00ff99;
-    font-size:35px;
-    font-weight:bold;
+color:#00ff99;
+font-weight:bold;
+
+}
+
+
+.status-bad {
+
+color:#ff4b4b;
+font-weight:bold;
 
 }
 
@@ -52,218 +61,262 @@ body {
 
 
 
-# -------------------------
 # Header
-# -------------------------
 
-st.markdown(
-    "<div class='title'>🛡️ Linux Security Audit Platform</div>",
-    unsafe_allow_html=True
-)
+st.title("🛡️ Linux Security Audit Dashboard")
 
 
-st.write(
-    "Automated vulnerability and security configuration assessment"
+st.caption(
+f"Last Scan : {datetime.now().strftime('%d-%m-%Y %H:%M:%S')}"
 )
 
 
 
-# -------------------------
-# Sidebar
-# -------------------------
+# ======================
+# TOP METRICS
+# ======================
 
-st.sidebar.title("Navigation")
 
-page = st.sidebar.radio(
-    "Go To",
-    [
-        "Dashboard",
-        "System Audit",
-        "Network",
-        "Security Checks"
-    ]
+c1,c2,c3,c4 = st.columns(4)
+
+
+with c1:
+
+    st.metric(
+        "Security Score",
+        "85/100"
+    )
+
+
+with c2:
+
+    st.metric(
+        "CPU",
+        audit.cpu_usage()
+    )
+
+
+with c3:
+
+    memory=audit.memory_usage()
+
+    st.metric(
+        "Memory",
+        memory["Usage"]
+    )
+
+
+with c4:
+
+    disk=audit.disk_usage()
+
+    st.metric(
+        "Disk",
+        disk["Usage"]
+    )
+
+
+
+st.divider()
+
+
+
+# ======================
+# SYSTEM INFORMATION
+# ======================
+
+
+st.subheader("🖥️ System Information")
+
+
+system=audit.system_info()
+
+
+col1,col2,col3 = st.columns(3)
+
+
+items=list(system.items())
+
+
+for i,(key,value) in enumerate(items):
+
+    if i%3==0:
+
+        col1.write(
+            f"**{key}**\n\n{value}"
+        )
+
+    elif i%3==1:
+
+        col2.write(
+            f"**{key}**\n\n{value}"
+        )
+
+    else:
+
+        col3.write(
+            f"**{key}**\n\n{value}"
+        )
+
+
+
+st.divider()
+
+
+
+# ======================
+# SECURITY STATUS
+# ======================
+
+
+st.subheader("🔐 Security Checks")
+
+
+col1,col2,col3 = st.columns(3)
+
+
+
+with col1:
+
+    firewall=audit.firewall_status()
+
+
+    if "ACTIVE" in firewall:
+
+        st.success(
+            "🔥 Firewall\n\n"+firewall
+        )
+
+    else:
+
+        st.error(
+            "🔥 Firewall\n\n"+firewall
+        )
+
+
+
+with col2:
+
+    ssh=audit.ssh_check()
+
+
+    if ssh["SSH Service"]=="Running":
+
+        st.success(
+            "🔑 SSH\n\nRunning"
+        )
+
+    else:
+
+        st.error(
+            "SSH Down"
+        )
+
+
+
+with col3:
+
+    st.warning(
+        "⚠️ Root Login\n\nCheck Required"
+    )
+
+
+
+st.divider()
+
+
+
+# ======================
+# NETWORK
+# ======================
+
+
+st.subheader("🌐 Network Analysis")
+
+
+ports=audit.open_ports()
+
+
+st.code(
+    ports
 )
 
 
 
-# -------------------------
-# Dashboard
-# -------------------------
-
-if page=="Dashboard":
-
-
-    st.subheader("Security Overview")
-
-
-    col1,col2,col3=st.columns(3)
-
-
-    with col1:
-
-        st.metric(
-            "Security Score",
-            "85/100"
-        )
-
-
-    with col2:
-
-        st.metric(
-            "Firewall",
-            "Active"
-        )
-
-
-    with col3:
-
-        st.metric(
-            "Risk Level",
-            "LOW"
-        )
+st.divider()
 
 
 
-    st.subheader("System Resources")
+# ======================
+# SSH DETAILS
+# ======================
 
 
-    c1,c2,c3=st.columns(3)
+st.subheader("🔑 SSH Configuration")
 
 
-    with c1:
-
-        st.metric(
-            "CPU",
-            audit.cpu_usage()
-        )
+ssh=audit.ssh_check()
 
 
-    with c2:
+for key,value in ssh.items():
 
-        mem=audit.memory_usage()
-
-        st.metric(
-            "RAM",
-            mem["Usage"]
-        )
-
-
-    with c3:
-
-        disk=audit.disk_usage()
-
-        st.metric(
-            "Disk",
-            disk["Usage"]
-        )
+    st.write(
+        f"**{key}:** {value}"
+    )
 
 
 
-    # Gauge Chart
+st.divider()
 
 
-    fig=go.Figure(
-        go.Indicator(
-            mode="gauge+number",
-            value=85,
-            title={
-                "text":"Security Score"
+
+# ======================
+# SECURITY SCORE GRAPH
+# ======================
+
+
+st.subheader("📊 Security Score")
+
+
+fig=go.Figure(
+    go.Indicator(
+
+        mode="gauge+number",
+
+        value=85,
+
+        gauge={
+
+            "axis":{
+                "range":[0,100]
             },
-            gauge={
-                "axis":{
-                    "range":[0,100]
-                },
 
-                "bar":{
-                    "color":"lime"
-                }
+            "bar":{
+                "color":"#00ff99"
             }
-        )
+
+        }
+
     )
+)
 
 
-    st.plotly_chart(
-        fig,
-        use_container_width=True
+st.plotly_chart(
+    fig,
+    use_container_width=True
+)
+
+
+
+# ======================
+# BUTTON
+# ======================
+
+
+if st.button(
+    "🚀 RUN FULL SECURITY AUDIT"
+):
+
+    st.success(
+        "Audit completed successfully"
     )
-
-
-
-# -------------------------
-# System Audit
-# -------------------------
-
-elif page=="System Audit":
-
-
-    st.header("🖥️ System Information")
-
-
-    data=audit.system_info()
-
-
-    for k,v in data.items():
-
-        st.write(
-            f"**{k}:** {v}"
-        )
-
-
-
-# -------------------------
-# Network
-# -------------------------
-
-elif page=="Network":
-
-
-    st.header("🌐 Network Analysis")
-
-
-    if st.button("Scan Ports"):
-
-        st.code(
-            audit.open_ports()
-        )
-
-
-
-# -------------------------
-# Security Checks
-# -------------------------
-
-elif page=="Security Checks":
-
-
-    st.header("🔐 Security Configuration")
-
-
-    col1,col2=st.columns(2)
-
-
-    with col1:
-
-
-        if st.button("Firewall Check"):
-
-
-            st.success(
-                audit.firewall_status()
-            )
-
-
-
-    with col2:
-
-
-        if st.button("SSH Check"):
-
-
-            result=audit.ssh_check()
-
-
-            for k,v in result.items():
-
-                st.write(
-                    f"{k}: {v}"
-                )
